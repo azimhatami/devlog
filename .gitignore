@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.env
+.DS_Store
+.vscode/
+.idea/
+
+# devlog data (don't commit user data)
+.devlog/
