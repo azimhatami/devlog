@@ -1,12 +1,13 @@
+cat > README.md << 'EOF'
 # devlog
 
 A simple command-line tool to log your daily development work — what you built, what you learned, what you struggled with.
 
-Built with TypeScript, mostly as a learning project, but actually useful day-to-day.
+Built with Go, mostly as a learning project, but actually useful day-to-day.
 
 ## Status
 
-Work in progress. See [TODO.md](./TODO.md) for the roadmap.
+Work in progress. See [TODO.md](https://github.com/azimhatami/devlog/blob/master/TODO.md) for the roadmap.
 
 ## Why?
 
@@ -14,7 +15,7 @@ I wanted something lighter than a notes app and more structured than a text file
 
 ## Planned usage
 
-```bash
+```
 # Log something you just did
 devlog add "finished implementing the auth middleware" --tag backend
 
@@ -33,25 +34,21 @@ devlog export --format json > backup.json
 
 ## Getting started (development)
 
-```bash
-# Install dependencies
-npm install
+```
+# Build the binary
+go build -o devlog ./cmd/devlog
 
-# Run in dev mode (no build step)
-npm run dev -- add "my first entry"
-
-# Build for production
-npm run build
+# Run without building
+go run ./cmd/devlog add "my first entry"
 
 # Run the built version
-node dist/index.js add "my first entry"
+./devlog add "my first entry"
 ```
 
 ## Tech stack
 
-- **TypeScript** (strict mode)
-- **Node.js** ≥ 18
-- CLI parsing, file storage, and other dependencies will be added as the project grows — see [TODO.md](./TODO.md).
+* Go (>= 1.21)
+* CLI parsing, file storage, and other dependencies will be added as the project grows — see [TODO.md](https://github.com/azimhatami/devlog/blob/master/TODO.md).
 
 ## License
 
