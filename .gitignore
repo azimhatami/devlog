@@ -1,10 +1,32 @@
-node_modules/
-dist/
-*.log
-.env
-.DS_Store
+# Binaries
+/devlog
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Dependency directories
+vendor/
+
+# IDE / editor
 .vscode/
 .idea/
+*.swp
 
-# devlog data (don't commit user data)
+# OS
+.DS_Store
+
+# Local devlog data (if devlog stores data in-repo during dev)
 .devlog/
