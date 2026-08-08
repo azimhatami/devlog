@@ -1,4 +1,3 @@
-cat > README.md << 'EOF'
 # devlog
 
 A simple command-line tool to log your daily development work — what you built, what you learned, what you struggled with.
