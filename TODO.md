@@ -2,22 +2,21 @@
 
 A step-by-step plan. Each step is small enough to finish in one sitting. Check items off as you go.
 
-The goal isn't just to build a CLI — it's to learn TypeScript by hitting one new concept per step.
+The goal isn't just to build a CLI — it's to learn Go by hitting one new concept per step.
 
 ---
 
-## Step 0 — Project setup (DONE)
+## Step 0 — Project setup
 
-- [x] Create `package.json`
-- [x] Create `tsconfig.json` with strict mode on
-- [x] Create `.gitignore`
-- [x] Create folder structure (`src/`, `src/commands/`, `src/utils/`, `tests/`)
-- [x] Write a minimal `src/index.ts` that prints args
-- [x] Write a starter `README.md`
+- [ ] Create `go.mod` (`go mod init github.com/azimhatami/devlog`)
+- [ ] Create `.gitignore`
+- [ ] Create folder structure (`cmd/devlog/`, `internal/storage/`, `internal/command/`)
+- [ ] Write a minimal `cmd/devlog/main.go` that prints args
+- [ ] Write a starter `README.md`
 
-**TS concepts touched:** `string[]`, basic type annotation on a variable.
+**Go concepts touched:** `package main`, `func main()`, `os.Args`.
 
-**Verify:** Run `npm install` → `npm run dev`. You should see `devlog v0.1.0` and the args printed.
+**Verify:** Run `go run ./cmd/devlog`. You should see `devlog v0.1.0` and the args printed.
 
 ---
 
@@ -25,29 +24,29 @@ The goal isn't just to build a CLI — it's to learn TypeScript by hitting one n
 
 The `Entry` is the heart of this app. Before we can add/list/search anything, we need to know what an entry looks like.
 
-- [ ] Create `src/types.ts`
-- [ ] Define an `interface Entry` with fields: `id`, `message`, `tag` (optional), `mood` (optional), `createdAt`
-- [ ] Define a `type Mood` as a union of literal strings: `'productive' | 'stuck' | 'curious' | 'tired'`
-- [ ] Export both from `types.ts`
-- [ ] Import `Entry` in `src/index.ts` and create one fake entry just to test the types compile
+- [ ] Create `internal/entry/entry.go`
+- [ ] Define a `struct Entry` with fields: `ID`, `Message`, `Tag` (optional), `Mood` (optional), `CreatedAt`
+- [ ] Define a `type Mood string` with constants: `Productive`, `Stuck`, `Curious`, `Tired`
+- [ ] Add JSON struct tags (`json:"..."`) to every field
+- [ ] Import `Entry` in `cmd/devlog/main.go` and create one fake entry just to check it compiles
 
-**TS concepts:** `interface`, `type` alias, **union of string literals**, optional properties (`?:`), exporting types.
+**Go concepts:** `struct`, exported vs unexported fields (capitalization), struct tags, custom string types with constants (poor man's enum).
 
-**Mini exercise:** Try giving `mood` a value that's NOT in the union (e.g. `'happy'`). The compiler should yell at you. That's the whole point of TS — it caught a bug before you ran the code.
+**Mini exercise:** Try creating a `Mood` value that isn't one of your constants (e.g. `Mood("happy")`). Notice Go lets you — unlike TS's union types, Go has no closed set of string literals at compile time. This is a real limitation worth understanding early.
 
 ---
 
 ## Step 2 — Plug in a real CLI parser
 
-Hand-parsing `process.argv` gets ugly fast. Let's use `commander` (it ships its own types — no `@types/...` needed).
+Hand-parsing `os.Args` gets ugly fast. Let's use `cobra` (the most common CLI framework in Go).
 
-- [ ] `npm install commander`
-- [ ] In `src/index.ts`, set up a `Command` with name, description, version
+- [ ] `go get github.com/spf13/cobra`
+- [ ] In `cmd/devlog/main.go`, set up a root `cobra.Command` with `Use`, `Short`, `Version`
 - [ ] Add a placeholder `add <message>` command that just logs the message for now
-- [ ] Add `--tag <tag>` and `--mood <mood>` options
-- [ ] Run `npm run dev -- add "test" --tag backend`
+- [ ] Add `--tag` and `--mood` flags
+- [ ] Run `go run ./cmd/devlog add "test" --tag backend`
 
-**TS concepts:** Working with a typed third-party library, hover-over-types in your editor (try it!), reading library type definitions.
+**Go concepts:** working with a typed third-party module, `go.sum`, reading a library's exported API via `go doc` or your editor.
 
 ---
 
@@ -55,15 +54,15 @@ Hand-parsing `process.argv` gets ugly fast. Let's use `commander` (it ships its 
 
 We'll store entries in `~/.devlog/entries.json`. No database — keep it simple.
 
-- [ ] Create `src/storage.ts`
-- [ ] Write a function `loadEntries(): Promise<Entry[]>` that reads the JSON file (returns `[]` if file doesn't exist)
-- [ ] Write a function `saveEntries(entries: Entry[]): Promise<void>` that writes the JSON
-- [ ] Use `fs/promises`, `path.join`, and `os.homedir()` from Node's standard lib
-- [ ] Make sure the directory is created if missing
+- [ ] Create `internal/storage/storage.go`
+- [ ] Write a function `LoadEntries() ([]entry.Entry, error)` that reads the JSON file (returns empty slice if file doesn't exist)
+- [ ] Write a function `SaveEntries(entries []entry.Entry) error` that writes the JSON
+- [ ] Use `os`, `path/filepath`, and `os.UserHomeDir()` from the standard library
+- [ ] Make sure the directory is created if missing (`os.MkdirAll`)
 
-**TS concepts:** `Promise<T>`, async/await with types, working with Node's built-in modules with `@types/node`.
+**Go concepts:** multiple return values, the `(value, error)` idiom, `if err != nil` pattern, `encoding/json`.
 
-**Edge cases to handle:** file doesn't exist, file exists but is invalid JSON. Throw with a clear message.
+**Edge cases to handle:** file doesn't exist, file exists but is invalid JSON. Wrap errors with `fmt.Errorf("...: %w", err)` for a clear message.
 
 ---
 
@@ -71,13 +70,13 @@ We'll store entries in `~/.devlog/entries.json`. No database — keep it simple.
 
 Wire `add` to actually save entries to disk.
 
-- [ ] Create `src/commands/add.ts` that exports an `addCommand(message, options)` function
-- [ ] Generate a unique `id` (just use `Date.now()` for now, or a counter)
-- [ ] Build an `Entry` object, append it, save the file
+- [ ] Create `internal/command/add.go` that exports a `Run(message string, tag string, mood string) error` function
+- [ ] Generate a unique `ID` (use `time.Now().UnixNano()` for now, or a counter)
+- [ ] Build an `Entry`, append it, save the file
 - [ ] Print a confirmation: `✔ Entry #42 saved.`
-- [ ] In `src/index.ts`, call `addCommand` from the commander handler
+- [ ] In `cmd/devlog/main.go`, call `command.Run` from the cobra handler
 
-**TS concepts:** function signatures, return types, working with promises.
+**Go concepts:** functions returning `error`, propagating errors up the call stack instead of throwing/catching.
 
 **Verify:** Run `devlog add "hello"` twice, then `cat ~/.devlog/entries.json`. You should see both entries.
 
@@ -87,69 +86,67 @@ Wire `add` to actually save entries to disk.
 
 Show entries on the terminal. Nice formatting matters.
 
-- [ ] Create `src/commands/list.ts`
-- [ ] Add `list` command in `src/index.ts`
-- [ ] Support flags: `--today`, `--tag <tag>`, `--limit <n>`
+- [ ] Create `internal/command/list.go`
+- [ ] Add `list` command in `main.go`
+- [ ] Support flags: `--today`, `--tag`, `--limit`
 - [ ] Format each entry on one line: `#42  14:30  [backend]  finished auth middleware`
 - [ ] If no entries match, print a friendly empty state
 
-**TS concepts:** `Array.prototype.filter` with **type predicates**, narrowing, optional chaining.
+**Go concepts:** slices, writing a filter function by hand (`for` loop + `append`, since Go has no built-in `.filter()`), the `time` package for date comparisons.
 
-**Mini exercise:** Write a function `filterByTag(entries: Entry[], tag: string): Entry[]` and notice how the return type is inferred automatically.
+**Mini exercise:** Write a function `FilterByTag(entries []entry.Entry, tag string) []entry.Entry` and notice you write the loop yourself — no generic `Array.filter` here (unless you explore Go generics later).
 
 ---
 
-## Step 6 — Add color with `chalk`
+## Step 6 — Add color with a terminal library
 
 Plain output is fine, but colors make a CLI feel polished.
 
-- [ ] `npm install chalk` (use v5+, it's ESM-only — or v4 if you stick with CommonJS)
-- [ ] Create `src/utils/formatter.ts` with a `formatEntry(entry: Entry): string` function
+- [ ] `go get github.com/fatih/color` (or `github.com/charmbracelet/lipgloss` for something fancier)
+- [ ] Create `internal/format/formatter.go` with a `FormatEntry(e entry.Entry) string` function
 - [ ] Use different colors for: id (gray), time (cyan), tag (yellow), mood emoji (none, just emoji)
-- [ ] Update `list.ts` to use the formatter
+- [ ] Update `list.go` to use the formatter
 
-**Note on chalk v5:** If you used `"module": "commonjs"` in `tsconfig.json`, install `chalk@4` instead. Don't fight ESM/CJS this early.
-
-**TS concepts:** module imports, function types, return types of helper functions.
+**Go concepts:** importing and using a small, focused third-party package; keeping formatting logic separate from I/O.
 
 ---
 
 ## Step 7 — Implement `search`
 
-- [ ] Create `src/commands/search.ts`
-- [ ] Accept a query string, do a case-insensitive `.includes()` on `message` and `tag`
-- [ ] Highlight the matched part in the output (use chalk)
+- [ ] Create `internal/command/search.go`
+- [ ] Accept a query string, do a case-insensitive `strings.Contains` on `Message` and `Tag` (use `strings.ToLower`)
+- [ ] Highlight the matched part in the output (use your color package)
 - [ ] Print "Found N entries matching 'X'..."
 
-**TS concepts:** string methods, optional return types.
+**Go concepts:** the `strings` package, string comparison idioms.
 
 ---
 
 ## Step 8 — Implement `delete <id>`
 
 - [ ] Add `delete <id>` command
-- [ ] Confirm before deleting (use a simple `--yes` flag to skip confirmation, or use `inquirer` if you want to learn prompts)
-- [ ] Save back the filtered array
+- [ ] Confirm before deleting (use a simple `--yes` flag to skip confirmation, or use `charmbracelet/huh` for a real interactive prompt)
+- [ ] Save back the filtered slice
 
-**TS concepts:** parsing string args to numbers, error messages with custom types.
+**Go concepts:** parsing string args to numbers with `strconv.Atoi`, custom error types (`type NotFoundError struct{...}` implementing the `error` interface).
 
-**Optional:** Install `@clack/prompts` and add a real interactive confirmation. Excellent for learning typed promises.
+**Optional:** Install `github.com/charmbracelet/huh` and add a real interactive confirmation. Good for learning how third-party interactive TUI libraries work.
 
 ---
 
 ## Step 9 — Stats command
 
-This is where TS really starts to shine.
+This is where Go's standard library really starts to shine.
 
-- [ ] Create `src/commands/stats.ts`
+- [ ] Create `internal/command/stats.go`
 - [ ] Support `--week` and `--month`
-- [ ] Group entries by tag using a `Record<string, number>`
+- [ ] Group entries by tag using a `map[string]int`
 - [ ] Group entries by day, find the most productive day
 - [ ] Display a small text summary
 
-**TS concepts:** `Record<K, V>`, `Map<K, V>`, utility types like `Partial<T>` and `Pick<T, K>`. This step is the most TS-rich one — take your time.
+**Go concepts:** `map[K]V`, iterating maps with `for k, v := range`, sorting map keys deterministically (maps have random iteration order in Go — this trips up everyone at first).
 
-**Use:** `date-fns` for grouping by day/week. (`npm install date-fns`)
+**Use:** standard `time` package for grouping by day/week (no need for an external date library like `date-fns`).
 
 ---
 
@@ -158,43 +155,43 @@ This is where TS really starts to shine.
 - [ ] `devlog export --format json > backup.json`
 - [ ] `devlog export --format csv > backup.csv`
 - [ ] `devlog export --format markdown > log.md`
-- [ ] Use a **discriminated union** for the format so TS can narrow the logic per branch
+- [ ] Use a `switch` on the format string, with a `default: return fmt.Errorf("unknown format: %s", format)` branch
 
-**TS concepts:** discriminated unions, exhaustiveness checking with `never`.
+**Go concepts:** `switch` statements, `encoding/csv`, writing to `os.Stdout` via `io.Writer` so the function is testable.
 
-**Mini exercise:** Add a 4th format in the type but don't handle it in the switch. TS should error. That's exhaustiveness in action.
+**Mini exercise:** Notice Go has no compile-time exhaustiveness checking like TS's discriminated unions — a missing case only fails at runtime. Write a test that covers every format to compensate.
 
 ---
 
 ## Step 11 — Polish & error handling
 
-- [ ] Wrap the main entry point in a try/catch with friendly error messages
-- [ ] Define a `class DevlogError extends Error` with an error code
-- [ ] Make sure exit codes are correct (`process.exit(1)` on error)
-- [ ] Add `--help` text for each command (commander does most of this for you)
+- [ ] Centralize error handling in `main.go`: print friendly messages, call `os.Exit(1)` on error
+- [ ] Define a `DevlogError` struct implementing the `error` interface, with a `Code` field
+- [ ] Make sure exit codes are correct
+- [ ] Add `--help` text for each command (cobra generates most of this for you)
 
 ---
 
 ## Step 12 — Tests
 
-Don't skip this. Tests are where types pay back the most.
+Don't skip this. Go's built-in testing tools make this painless.
 
-- [ ] `npm install -D vitest`
-- [ ] Write tests for `storage.ts` (most important — it touches the disk)
-- [ ] Write tests for `formatter.ts` (pure function, easy to test)
-- [ ] Write a couple of tests for `filterByTag` and `groupByDay`
+- [ ] Write tests in `internal/storage/storage_test.go` (most important — it touches the disk; use `t.TempDir()` for isolation)
+- [ ] Write tests in `internal/format/formatter_test.go` (pure function, easy to test)
+- [ ] Write a couple of tests for `FilterByTag` and the day-grouping logic
+- [ ] Run `go test ./...`
 
-**TS concepts:** typed test fixtures, mocking `fs/promises`.
+**Go concepts:** the `testing` package, table-driven tests (the idiomatic Go pattern), `t.TempDir()`, `go test -cover`.
 
 ---
 
-## Step 13 — GitHub & npm
+## Step 13 — GitHub & release
 
 - [ ] Make sure `README.md` is complete (usage, install, screenshots/GIF)
 - [ ] Add a `LICENSE` file (MIT)
 - [ ] Push to GitHub
-- [ ] Add a GitHub Actions workflow (`.github/workflows/ci.yml`) that runs `npm test` and `npm run build` on every push
-- [ ] (Optional) `npm publish` so people can `npx devlog`
+- [ ] Add a GitHub Actions workflow (`.github/workflows/ci.yml`) that runs `go test ./...` and `go build ./...` on every push
+- [ ] (Optional) Set up `goreleaser` to publish cross-platform binaries on tagged releases
 
 ---
 
@@ -205,16 +202,18 @@ Pick whatever excites you:
 - [ ] `devlog sync` — push/pull entries to a Gist or GitHub repo
 - [ ] `devlog edit <id>` — open the entry in `$EDITOR`
 - [ ] Tags autocomplete based on existing tags
-- [ ] TUI mode with `ink` (React for the terminal — wild but cool)
+- [ ] TUI mode with `bubbletea` (a full terminal UI framework — wild but cool)
 - [ ] Daily reminder via cron
 - [ ] AI summary of your week (`devlog summary --week`) using an LLM API
+- [ ] Explore Go generics for a reusable `Filter[T any](items []T, pred func(T) bool) []T` helper
 
 ---
 
 ## Rules for yourself while building this
 
-1. **Don't use `any`.** Ever. If you're tempted, ask why and write the right type instead.
-2. **Read the error message** before googling. TS errors are verbose but precise.
-3. **Hover over variables** in your editor to see inferred types — it's the fastest way to learn.
+1. **Never ignore an error.** No `_ = doSomething()` without a good reason. Handle it or return it.
+2. **Read the error message** before googling. Go errors are plain but precise.
+3. **Use `go doc` and hover-over-types** in your editor to see inferred types — it's the fastest way to learn.
 4. **Commit after each step.** Small commits, clear messages.
 5. **Don't add a feature before checking the previous one off.** Stay in sequence.
+6. **Run `gofmt` / `go vet` often.** Go has strong opinions about formatting — let the tools handle it instead of fighting style debates with yourself.
